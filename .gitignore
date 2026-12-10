@@ -63,3 +63,6 @@ _build
 
 # data
 **/datasets/*
+
+# Isaac Sim WebRTC livestream logs
+NvStreamer-*.etli

@@ -372,7 +372,12 @@ class MatterixBaseEnv(ManagerBasedEnv, gym.Env):
             # create the annotator if it does not exist
             if not hasattr(self, "_rgb_annotator"):
                 import omni.replicator.core as rep
+                from isaacsim.core.rendering_manager import ViewportManager
 
+                # aim the capture camera at cfg.viewer (headless has no viewport controller to do it)
+                ViewportManager.set_camera_view(
+                    self.cfg.viewer.cam_prim_path, eye=list(self.cfg.viewer.eye), target=list(self.cfg.viewer.lookat)
+                )
                 # create render product
                 self._render_product = rep.create.render_product(
                     self.cfg.viewer.cam_prim_path, self.cfg.viewer.resolution

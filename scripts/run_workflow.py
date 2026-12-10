@@ -49,6 +49,12 @@ parser.add_argument(
 )
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
+# AppLauncher only pumps the Kit renderer headless when `video` is set; without it every captured frame is black.
+args_cli.video = args_cli.record_video
+# --livestream shows nothing unless something keeps rendering; default to the Kit visualizer unless --viz is given.
+if args_cli.livestream > 0 and not getattr(args_cli, "visualizer_explicit", False):
+    args_cli.visualizer, args_cli.visualizer_explicit = ["kit"], True
+    print("[INFO]: --livestream: enabling the Kit visualizer so the stream renders (pass --viz to override).")
 
 if args_cli.record_video and args_cli.headless and not args_cli.enable_cameras:
     parser.error(
