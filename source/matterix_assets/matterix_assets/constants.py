@@ -19,5 +19,8 @@ MATTERIX_ASSETS_EXT_DIR = os.path.join(
 )  # os.path.abspath(os.path.join(os.path.dirname(__file__), "../"))
 """Path to the extension source directory."""
 
-MATTERIX_ASSETS_DATA_DIR = os.path.join(MATTERIX_ASSETS_EXT_DIR, "data")
+MATTERIX_ASSETS_DATA_DIR = os.getenv(
+    "MATTERIX_ASSETS_DATA_DIR",
+    os.path.join(MATTERIX_ASSETS_EXT_DIR, "data"),
+)
 # """Path to the extension data directory."""

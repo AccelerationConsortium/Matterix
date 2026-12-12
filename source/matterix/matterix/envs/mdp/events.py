@@ -14,6 +14,34 @@ if TYPE_CHECKING:
     from matterix.envs import MatterixBaseEnv
 
 
+def reset_scene_to_default(
+    env: MatterixBaseEnv,
+    env_ids: torch.Tensor,
+    reset_joint_targets: bool = False,
+) -> None:
+    """Restore default states, including independently simulated collection bodies.
+
+    Isaac Lab 3.0's default event does not reset rigid object collections, and
+    ``collection.reset()`` only clears internal buffers. Write each selected
+    environment's default body poses and velocities explicitly.
+    """
+    from isaaclab.envs.mdp import reset_scene_to_default as reset_isaaclab_scene
+
+    reset_isaaclab_scene(env, env_ids, reset_joint_targets=reset_joint_targets)
+    for collection in env.scene.rigid_object_collections.values():
+        poses = collection.data.default_body_pose
+        velocities = collection.data.default_body_vel
+        if hasattr(poses, "torch"):
+            poses = poses.torch
+        if hasattr(velocities, "torch"):
+            velocities = velocities.torch
+        poses = poses[env_ids].clone()
+        velocities = velocities[env_ids].clone()
+        poses[..., :3] += env.scene.env_origins[env_ids, None, :]
+        collection.write_body_pose_to_sim_index(body_poses=poses, env_ids=env_ids)
+        collection.write_body_velocity_to_sim_index(body_velocities=velocities, env_ids=env_ids)
+
+
 def reset_temperature(
     env: MatterixBaseEnv,
     env_ids: torch.Tensor,

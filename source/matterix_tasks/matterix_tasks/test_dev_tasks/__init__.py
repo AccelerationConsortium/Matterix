@@ -6,7 +6,14 @@
 import gymnasium as gym
 import os
 
-from . import test_franka_beaker_lift, test_franka_beakers, test_particle_systems, test_semantics_heat_transfer
+from . import (
+    test_franka_beaker_lift,
+    test_franka_beakers,
+    test_ot2_tip_rack_drop,
+    test_ot2_tip_rack_scene,
+    test_particle_systems,
+    test_semantics_heat_transfer,
+)
 
 ##
 # Register Gym environments.
@@ -17,6 +24,24 @@ gym.register(
     entry_point="matterix.envs:MatterixBaseEnv",
     kwargs={
         "env_cfg_entry_point": test_franka_beakers.FrankaBeakersEnvTestCfg,
+    },
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Matterix-OT2-TipRack-Scene-v1",
+    entry_point="matterix.envs:MatterixBaseEnv",
+    kwargs={
+        "env_cfg_entry_point": test_ot2_tip_rack_scene.MatterixOT2TipRackSceneEnvCfg,
+    },
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Matterix-OT2-TipRack-Drop-v1",
+    entry_point="matterix.envs:MatterixBaseEnv",
+    kwargs={
+        "env_cfg_entry_point": test_ot2_tip_rack_drop.MatterixOT2TipRackDropEnvCfg,
     },
     disable_env_checker=True,
 )

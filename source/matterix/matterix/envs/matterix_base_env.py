@@ -212,7 +212,7 @@ class MatterixBaseEnv(ManagerBasedEnv, gym.Env):
     Operations - MDP
     """
 
-    def step(self, action: torch.Tensor, semantic_actions: list | None = None) -> VecEnvStepReturn:
+    def step(self, action: torch.Tensor | None, semantic_actions: list | None = None) -> VecEnvStepReturn:
         """Execute one time-step of the environment's dynamics and reset terminated environments.
 
         Unlike the :class:`ManagerBasedEnv.step` class, the function performs the following operations:
@@ -227,6 +227,8 @@ class MatterixBaseEnv(ManagerBasedEnv, gym.Env):
 
         Args:
             action: The actions to apply on the environment. Shape is (num_envs, action_dim).
+                May be None only when the environment has no action terms (no controllable agents,
+                e.g. a scene-only workflow running Wait or semantic actions).
             semantic_actions: Optional list of SemanticInfo objects describing semantic state
                 changes to apply this step (e.g., temperature changes, contact events). If None,
                 no semantic actions are applied. Typically provided by StateMachine.
@@ -235,6 +237,13 @@ class MatterixBaseEnv(ManagerBasedEnv, gym.Env):
             A tuple containing the observations, rewards, resets (terminated and truncated) and extras.
         """
         # process actions
+        if action is None:
+            if self.action_manager.total_action_dim != 0:
+                raise ValueError(
+                    "action=None is only valid when the environment has no action terms (no controllable agents);"
+                    f" expected an action of shape ({self.num_envs}, {self.action_manager.total_action_dim})."
+                )
+            action = torch.empty(self.num_envs, 0, device=self.device)
         self.action_manager.process_action(action.to(self.device))
 
         self.recorder_manager.record_pre_step()
@@ -583,7 +592,13 @@ class MatterixBaseEnv(ManagerBasedEnv, gym.Env):
                     setattr(events, f"Events_{asset_name}_{term_name}", term)
 
     def setup_scene(self):
+        # Keep assets a task config added directly to cfg.scene (e.g. a custom floor) when the scene is rebuilt.
+        extra_scene_assets = {
+            name: value for name, value in vars(self.cfg.scene).items() if isinstance(value, AssetBaseCfg)
+        }
         self.cfg.scene = InteractiveSceneCfg(self.cfg.scene.num_envs, self.cfg.env_spacing, self.cfg.replicate_physics)
+        for name, asset_cfg in extra_scene_assets.items():
+            setattr(self.cfg.scene, name, asset_cfg)
         self.rigid_object_collection_manifests = {}
         # populate scene with articulated asset configs
         for asset_name, asset_cfg in self.cfg.articulated_assets.items():
@@ -625,11 +640,12 @@ class MatterixBaseEnv(ManagerBasedEnv, gym.Env):
         self.add_action_terms(self.cfg.actions, self.cfg.scene)
         self.add_event_terms(self.cfg.events, self.cfg.scene)
 
-        self.cfg.scene.plane = AssetBaseCfg(
-            prim_path="/World/GroundPlane",
-            init_state=AssetBaseCfg.InitialStateCfg(pos=(0, 0, -1.05)),
-            spawn=GroundPlaneCfg(color=(0.005, 0.015, 0.08)),
-        )  # plane
+        if not getattr(self.cfg, "disable_default_ground_plane_collision", False):
+            self.cfg.scene.plane = AssetBaseCfg(
+                prim_path="/World/GroundPlane",
+                init_state=AssetBaseCfg.InitialStateCfg(pos=(0, 0, -1.05)),
+                spawn=GroundPlaneCfg(color=(0.005, 0.015, 0.08)),
+            )  # plane
 
         # lights
 

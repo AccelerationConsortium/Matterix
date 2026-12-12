@@ -8,3 +8,4 @@
 ##
 
 from .beakers import *
+from .ot2_consumables import *

@@ -5,7 +5,8 @@
 
 from collections.abc import Sequence
 
-import isaaclab.envs.mdp as mdp
+from matterix.envs.mdp.events import reset_scene_to_default
+
 from isaaclab.managers import EventTermCfg
 from isaaclab.managers.recorder_manager import (
     RecorderManagerBaseCfg,
@@ -39,7 +40,7 @@ class DefaultEventManagerCfg(EventManagerCfg):
     by the scene configuration.
     """
 
-    reset_scene_to_default = EventTermCfg(func=mdp.reset_scene_to_default, mode="reset")
+    reset_scene_to_default = EventTermCfg(func=reset_scene_to_default, mode="reset")
 
 
 @configclass

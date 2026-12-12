@@ -153,7 +153,9 @@ def main():
             # Run until workflow completes or fails
             while not (sm.action_sequence_success | sm.action_sequence_failure).all():
                 action, semantic_actions = sm.step(obs)
-                action = action.to(env.device)
+                # action is None when no agent acts (e.g. a scene-only Wait); the env accepts it if it has no action terms
+                if action is not None:
+                    action = action.to(env.device)
                 obs, _, terminated, truncated, _ = env.step(action, semantic_actions=semantic_actions)
                 step_count += 1
 
